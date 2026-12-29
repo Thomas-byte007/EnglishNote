@@ -44,6 +44,8 @@ class NotesTest {
         val merged = plan(listOf(local), listOf(other), mapOf(0 to Choice(Action.MERGE, local.id))).changes.single()
         assertEquals(local.source, merged.source)
         assertEquals("用法\n新内容", merged.note)
+        val handwritten = local.copy(note = "提醒\n\n提醒")
+        assertEquals("提醒\n\n提醒\n新内容", handwritten.merge(other).note)
         assertTrue(merged.favorite)
         assertEquals(1, plan(listOf(merged), listOf(other)).skipped)
         assertEquals(merged, Exchange.parse(Exchange.backup(listOf(merged)), true).single())

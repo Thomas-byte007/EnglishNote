@@ -3,6 +3,10 @@
         <item name="colorPrimary">@color/pine</item>
         <item name="colorOnPrimary">@color/onPine</item>
         <item name="colorSurface">@color/paper</item>
+        <item name="colorSurfaceContainerLow">@color/paper</item>
+        <item name="colorSurfaceContainerHigh">@color/paper</item>
+        <item name="colorSecondary">@color/pine</item>
+        <item name="colorControlActivated">@color/pine</item>
         <item name="android:windowBackground">@color/paper</item>
         <item name="android:colorAccent">@color/pine</item>
         <item name="android:fontFamily">sans</item>

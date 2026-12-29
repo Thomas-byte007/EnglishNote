@@ -19,9 +19,13 @@ data class Note(
     fun contains(query: String) = fields.drop(1).any { it.contains(query.trim(), true) }
 
     fun merge(other: Note): Note {
-        fun append(a: String, b: String) = (a.lines() + b.lines())
-            .filter(String::isNotBlank).distinct().joinToString("\n")
-        val newNote = if (type == other.type) other.note else
+        fun append(a: String, b: String): String {
+            if (a.isEmpty()) return b
+            val existing = a.lines().toSet()
+            val extra = b.lines().filterNot { it in existing }.joinToString("\n")
+            return if (extra.isBlank()) a else "$a\n$extra"
+        }
+        val newNote = if (type == other.type && title == other.title) other.note else
             append("另见${other.type} · ${other.title}", other.note)
         return copy(
             meaning = append(meaning, other.meaning), note = append(note, newNote),
