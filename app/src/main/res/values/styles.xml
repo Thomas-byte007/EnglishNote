@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.InkLeaf" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/pine</item>
+        <item name="colorOnPrimary">@color/onPine</item>
+        <item name="colorSurface">@color/paper</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:colorAccent">@color/pine</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>

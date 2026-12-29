@@ -1,0 +1,13 @@
+<resources>
+    <color name="cover">#386653</color>
+    <color name="paper">#181E1B</color>
+    <color name="ink">#F1F1ED</color>
+    <color name="body">#C0C7C2</color>
+    <color name="pine">#9CD4B8</color>
+    <color name="onPine">#123828</color>
+    <color name="wash">#25362F</color>
+    <color name="rule">#35423C</color>
+    <color name="amber">#EDB85F</color>
+    <color name="danger">#FFA59A</color>
+    <color name="quiet">#A5B4AC</color>
+</resources>
