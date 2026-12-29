@@ -17,6 +17,7 @@ import java.security.MessageDigest
 import javax.net.ssl.HttpsURLConnection
 
 private const val REPO = "Thomas-byte007/EnglishNote"
+private const val MIRROR = "https://gitee.com/a-love-letter-in-response/english-note-updates/raw/main/"
 internal data class Release(val name: String, val code: Int, val url: String, val sha: String, val size: Long, val notes: String)
 
 internal fun findUpdate(json: String, installed: Int): Release? {
@@ -85,9 +86,7 @@ class Updates(private val activity: MainActivity) {
         activity.lifecycleScope.launch {
             val result = runCatching {
                 withContext(Dispatchers.IO) {
-                    fetch("https://api.github.com/repos/$REPO/releases/latest") {
-                        findUpdate(it.bufferedReader().readText(), installed.versionCode)
-                    }
+                    latest()
                 }
             }
             checking = false
@@ -102,6 +101,17 @@ class Updates(private val activity: MainActivity) {
                     if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) show(release)
                 }
             }
+        }
+    }
+
+    private fun latest(): Release? {
+        fun read(address: String) = fetch(address) {
+            findUpdate(it.bufferedReader().readText(), installed.versionCode)
+        }
+        return try {
+            read("https://api.github.com/repos/$REPO/releases/latest")
+        } catch (_: Exception) {
+            read(MIRROR + "latest.json")
         }
     }
 
@@ -126,26 +136,36 @@ class Updates(private val activity: MainActivity) {
                 val file = withContext(Dispatchers.IO) {
                     val folder = File(activity.cacheDir, "updates").apply { mkdirs() }
                     val apk = File(folder, "update.apk")
-                    val digest = MessageDigest.getInstance("SHA-256")
-                    fetch(release.url) { input ->
-                        apk.outputStream().use { out ->
-                            val buffer = ByteArray(65536)
-                            var total = 0L
-                            while (true) {
-                                ensureActive()
-                                val count = input.read(buffer)
-                                if (count < 0) break
-                                total += count
-                                check(total <= release.size)
-                                out.write(buffer, 0, count)
-                                digest.update(buffer, 0, count)
-                                val percent = (total * 100 / release.size).toInt()
-                                progress.post { progress.progress = percent }
+                    fun receive(address: String) {
+                        val digest = MessageDigest.getInstance("SHA-256")
+                        fetch(address) { input ->
+                            apk.outputStream().use { out ->
+                                val buffer = ByteArray(65536)
+                                var total = 0L
+                                while (true) {
+                                    ensureActive()
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    total += count
+                                    check(total <= release.size)
+                                    out.write(buffer, 0, count)
+                                    digest.update(buffer, 0, count)
+                                    val percent = (total * 100 / release.size).toInt()
+                                    progress.post { progress.progress = percent }
+                                }
+                                check(total == release.size)
                             }
-                            check(total == release.size)
                         }
+                        check(digest.digest().joinToString("") { "%02x".format(it) } == release.sha)
                     }
-                    check(digest.digest().joinToString("") { "%02x".format(it) } == release.sha)
+                    try {
+                        receive(release.url)
+                    } catch (cancel: CancellationException) {
+                        throw cancel
+                    } catch (_: Exception) {
+                        progress.post { progress.progress = 0 }
+                        receive(MIRROR + release.url.substringAfterLast('/'))
+                    }
                     val info = checkNotNull(pm.getPackageArchiveInfo(apk.path, PackageManager.GET_SIGNATURES))
                     check(info.packageName == activity.packageName && info.versionCode == release.code &&
                         info.versionName == release.name && info.signatures.contentEquals(installed.signatures))

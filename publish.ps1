@@ -22,7 +22,7 @@ if ($tag -notmatch '^v\d+\.\d+\.\d+$' -or $metadata.applicationId -ne 'cn.inklea
 }
 $apk = Join-Path $output $version.outputFile
 $signature = & $signer verify --print-certs $apk
-if ($LASTEXITCODE -or $signature -notmatch 'certificate SHA-256 digest: 657f262c45822911f150fae5b0882adfa7337aac779afb3f5787be18781c4ade') {
+if ($LASTEXITCODE -or !($signature -match 'certificate SHA-256 digest: 657f262c45822911f150fae5b0882adfa7337aac779afb3f5787be18781c4ade')) {
     throw 'Expected the original EnglishNote release certificate'
 }
 $name = "EnglishNote-$($version.versionName)-$($version.versionCode).apk"
@@ -36,7 +36,8 @@ $headers = @{ Authorization = "Bearer $token"; Accept = 'application/vnd.github+
 $api = "https://api.github.com/repos/$repo/releases"
 $releases = Invoke-RestMethod -Uri $api -Headers $headers
 $draft = $releases | Where-Object tag_name -eq $tag
-if ($draft -and !$draft.draft) { throw 'Version already published' }
+if ($draft -and !$draft.draft -and $draft.target_commitish -ne (git rev-parse HEAD) -and
+    (git rev-list -1 $tag) -ne (git rev-parse HEAD)) { throw 'Version already published' }
 foreach ($asset in $releases.assets) {
     if ($asset.name -match '^EnglishNote-\d+\.\d+\.\d+-(\d+)\.apk$' -and
         [int]$Matches[1] -ge $version.versionCode -and $asset.name -ne $name) {
@@ -60,6 +61,45 @@ if (!$asset) {
     $asset = Invoke-RestMethod -Method Post -Uri $url -Headers $headers -InFile $apk -ContentType 'application/vnd.android.package-archive'
 }
 if ($asset.digest -ne "sha256:$hash" -or $asset.state -ne 'uploaded') { throw 'Upload verification failed' }
-$body = @{ draft = $false; make_latest = 'true' } | ConvertTo-Json
-$published = Invoke-RestMethod -Method Patch -Uri "$api/$($draft.id)" -Headers $headers -ContentType 'application/json' -Body $body
+if ($draft.draft) {
+    $body = @{ draft = $false; make_latest = 'true' } | ConvertTo-Json
+    $published = Invoke-RestMethod -Method Patch -Uri "$api/$($draft.id)" -Headers $headers -ContentType 'application/json' -Body $body
+} else {
+    $published = $draft
+}
 $published.html_url
+
+# The mirror has its own history and contains only release files.
+$mirror = 'git@gitee.com:a-love-letter-in-response/english-note-updates.git'
+$folder = (New-Item -ItemType Directory -Path "dist/mirror-$([guid]::NewGuid())").FullName
+git clone $mirror $folder
+if ($LASTEXITCODE) { throw 'Gitee clone failed' }
+git -C $folder checkout -B main
+if ($LASTEXITCODE) { throw 'Gitee branch setup failed' }
+Copy-Item $apk (Join-Path $folder $name)
+$index = @{
+    tag_name = $tag
+    body = $published.body
+    assets = @(@{
+        name = $asset.name
+        size = $asset.size
+        browser_download_url = $asset.browser_download_url
+        digest = $asset.digest
+    })
+}
+$index | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $folder 'latest.json') -Encoding utf8
+git -C $folder add -- latest.json $name
+if ($LASTEXITCODE) { throw 'Gitee staging failed' }
+if (git -C $folder status --porcelain) {
+    git -C $folder commit -m "EnglishNote $tag"
+    if ($LASTEXITCODE) { throw 'Gitee commit failed' }
+    git -C $folder push origin main
+    if ($LASTEXITCODE) { throw 'Gitee push failed' }
+}
+$raw = 'https://gitee.com/a-love-letter-in-response/english-note-updates/raw/main'
+$check = Invoke-RestMethod "$raw/latest.json"
+if ($check.tag_name -ne $tag) { throw 'Gitee index not yet available' }
+$download = Join-Path $folder 'verified.apk'
+Invoke-WebRequest "$raw/$name" -OutFile $download
+if ((Get-FileHash $download).Hash -ne $hash) { throw 'Gitee download verification failed' }
+"$raw/$name"
