@@ -58,7 +58,9 @@ if (!$draft) {
 $asset = $draft.assets | Where-Object name -eq $name
 if (!$asset) {
     $url = "https://uploads.github.com/repos/$repo/releases/$($draft.id)/assets?name=$name"
-    $asset = Invoke-RestMethod -Method Post -Uri $url -Headers $headers -InFile $apk -ContentType 'application/vnd.android.package-archive'
+    $response = "header = `"Authorization: Bearer $token`"" | curl.exe --config - --http1.1 --fail --silent --show-error --max-time 180 -H 'Expect:' -H 'Content-Type: application/vnd.android.package-archive' --data-binary "@$apk" $url
+    if ($LASTEXITCODE) { throw 'GitHub upload failed' }
+    $asset = $response | ConvertFrom-Json
 }
 if ($asset.digest -ne "sha256:$hash" -or $asset.state -ne 'uploaded') { throw 'Upload verification failed' }
 if ($draft.draft) {
@@ -83,7 +85,7 @@ $index = @{
     assets = @(@{
         name = $asset.name
         size = $asset.size
-        browser_download_url = $asset.browser_download_url
+        browser_download_url = "https://github.com/$repo/releases/download/$tag/$name"
         digest = $asset.digest
     })
 }
