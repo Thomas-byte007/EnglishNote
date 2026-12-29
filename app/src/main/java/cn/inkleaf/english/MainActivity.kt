@@ -227,7 +227,7 @@ class MainActivity : AppCompatActivity() {
             }.apply { setTextColor(getColor(R.color.danger)); iconTint = textColors })
             return
         }
-        header.put(icon(R.drawable.ic_bookmark, "", R.color.pine, 24), dp(38), dp(48))
+        header.put(icon(R.drawable.ic_bookmark, "", R.color.pine, 32), dp(38), dp(48))
         header.flex(label("英语笔记", 24, R.color.ink, true))
         header.put(icon(if (search.isVisible) R.drawable.ic_close else R.drawable.ic_search,
             if (search.isVisible) "关闭搜索" else "搜索", R.color.ink).apply { press { toggleSearch() } })
@@ -252,7 +252,7 @@ class MainActivity : AppCompatActivity() {
             footer.flex(row().apply {
                 gravity = Gravity.CENTER
                 val res = if (star) R.drawable.ic_star else R.drawable.ic_journal
-                put(icon(res, "", color, 22), dp(40), dp(48))
+                put(icon(res, "", color, 30), dp(40), dp(48))
                 put(label(if (star) "收藏" else "笔记", 15, color, selected))
                 isSelected = selected
                 press { switchTab(star) }

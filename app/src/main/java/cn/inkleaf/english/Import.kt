@@ -6,6 +6,9 @@ import android.view.Gravity
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import androidx.core.widget.doAfterTextChanged
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import android.view.ViewGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.time.LocalDate
 
@@ -117,7 +120,11 @@ private fun LinearLayout.previewNote(n: Note) {
 
 fun MainActivity.previewImport(items: List<Note>, restore: Boolean = false) {
     val page = page(if (restore) "恢复预览" else "导入预览")
-    val body = form(page)
+    val body = page.put(column().apply { pad(20, 10) })
+    val list = page.flex(RecyclerView(this).apply {
+        layoutManager = LinearLayoutManager(this@previewImport)
+        itemAnimator = null
+    })
     var data = items
     val choices = mutableMapOf<Int, Choice>()
     val summary = body.put(label("", 14, R.color.pine, true))
@@ -127,7 +134,7 @@ fun MainActivity.previewImport(items: List<Note>, restore: Boolean = false) {
         if (checked.changes.isEmpty()) message("请选择需要导入的笔记")
         else write(checked.changes.reversed(), reset = true) { message(checked.summary) }
     })
-    val rows = column()
+    @Suppress("NotifyDataSetChanged")
     fun render() {
         // An empty library must retain even deliberately duplicated backup entries and their IDs.
         result = if (restore && notes.isEmpty()) {
@@ -140,13 +147,23 @@ fun MainActivity.previewImport(items: List<Note>, restore: Boolean = false) {
         submit.isEnabled = result.changes.isNotEmpty()
         submit.alpha = if (submit.isEnabled) 1f else .55f
         summary.text = "共 ${data.size} 条  ·  ${result.summary}"
-        rows.removeAllViews()
-        result.decisions.forEachIndexed { index, d ->
-            rows.gap(12)
+        list.adapter?.notifyDataSetChanged()
+    }
+    class Holder(val box: LinearLayout) : RecyclerView.ViewHolder(box)
+    list.adapter = object : RecyclerView.Adapter<Holder>() {
+        override fun getItemCount() = result.decisions.size
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = Holder(column().apply {
+            layoutParams = RecyclerView.LayoutParams(FILL, WRAP)
+            pad(16, 6)
+        })
+        override fun onBindViewHolder(holder: Holder, index: Int) {
+            val rows = holder.box
+            rows.removeAllViews()
+            val d = result.decisions[index]
             rows.rule()
             rows.gap(12)
             val row = rows.put(row().apply { gravity = Gravity.TOP })
-            val box = CheckBox(this).apply {
+            val box = CheckBox(this@previewImport).apply {
                 isChecked = d.choice.action != Action.SKIP
                 contentDescription = "导入第 ${index + 1} 条"
                 isEnabled = !d.exact || (d.incoming.favorite && d.candidates.any { !it.favorite })
@@ -180,7 +197,7 @@ fun MainActivity.previewImport(items: List<Note>, restore: Boolean = false) {
                 detail.put(button("$status  ▾") {
                     val options = listOf("跳过", "另存为新笔记") +
                         d.candidates.indices.map { "合并至第 ${it + 1} 项 · ${d.candidates[it].meaning.take(28)}" }
-                    MaterialAlertDialogBuilder(this).setTitle("选择处理方式")
+                    MaterialAlertDialogBuilder(this@previewImport).setTitle("选择处理方式")
                         .setItems(options.toTypedArray()) { _, i ->
                             choices[index] = when (i) {
                                 0 -> Choice(Action.SKIP)
@@ -197,6 +214,5 @@ fun MainActivity.previewImport(items: List<Note>, restore: Boolean = false) {
         body.caption("学习日期")
         body.put(dateField(data.first().date) { date -> data = data.map { it.copy(date = date) }; render() })
     }
-    body.put(rows)
     render()
 }

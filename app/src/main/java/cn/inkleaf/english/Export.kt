@@ -137,11 +137,7 @@ fun MainActivity.export(selected: Set<String>? = null) {
 
 private fun MainActivity.previewPdf(file: File, title: String, count: Int) {
     val page = page("打印预览")
-    val image = page.flex(ImageView(this).apply {
-        setBackgroundColor(0xffd5d8d6.toInt())
-        pad(10, 12)
-        scaleType = ImageView.ScaleType.FIT_CENTER
-    })
+    val image = page.flex(PdfImage(this))
     val nav = page.put(row().apply { pad(14, 2) })
     val prev = nav.put(icon(R.drawable.ic_back, "上一页"))
     val state = nav.flex(label("", 15).apply { gravity = Gravity.CENTER })
@@ -152,7 +148,7 @@ private fun MainActivity.previewPdf(file: File, title: String, count: Int) {
             ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
                 PdfRenderer(fd).use { renderer ->
                     renderer.openPage(number).use { pdf ->
-                        val w = resources.displayMetrics.widthPixels.coerceIn(900, 1700)
+                        val w = (resources.displayMetrics.widthPixels * 2).coerceIn(1400, 2000)
                         val bitmap = Bitmap.createBitmap(w, w * pdf.height / pdf.width, Bitmap.Config.ARGB_8888)
                         bitmap.eraseColor(Color.WHITE)
                         pdf.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
@@ -161,7 +157,7 @@ private fun MainActivity.previewPdf(file: File, title: String, count: Int) {
                 }
             }
         }) { (bitmap, total) ->
-            image.setImageBitmap(bitmap)
+            image.showBitmap(bitmap)
             index = number
             state.text = "$count 条   ·   第 ${index + 1} / $total 页"
             prev.isEnabled = index > 0
