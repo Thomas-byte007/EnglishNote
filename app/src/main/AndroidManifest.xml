@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application android:theme="@style/Theme.InkLeaf" android:icon="@mipmap/launcher"
-        android:label="英语笔记" android:allowBackup="false" android:supportsRtl="true">
+        android:label="英语笔记" android:allowBackup="false" android:supportsRtl="true"
+        android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize">

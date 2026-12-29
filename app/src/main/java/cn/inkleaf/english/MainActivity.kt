@@ -37,6 +37,12 @@ class MainActivity : AppCompatActivity() {
         private set
     private var busy = false
     private var snackbar: Snackbar? = null
+    private val updates = Updates(this)
+
+    override fun onResume() {
+        super.onResume()
+        updates.resume()
+    }
 
     var pendingPdf: File? = null
     val savePdf = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
@@ -276,8 +282,9 @@ class MainActivity : AppCompatActivity() {
         } else {
             body.option("导出 PDF", R.drawable.ic_pdf) { dialog.dismiss(); export() }
             body.option("备份与恢复", R.drawable.ic_backup) { dialog.dismiss(); backupPage() }
+            body.option("检查更新", R.drawable.ic_backup) { dialog.dismiss(); updates.check(true) }
             body.gap(16)
-            body.put(label("英语笔记   1.0.0", 13, R.color.quiet))
+            body.put(label("英语笔记   ${updates.version}", 13, R.color.quiet))
         }
         dialog.setContentView(body)
         dialog.show()

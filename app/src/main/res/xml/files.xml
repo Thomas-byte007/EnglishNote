@@ -1,1 +1,4 @@
-<paths><cache-path name="prints" path="prints/"/></paths>
+<paths>
+    <cache-path name="prints" path="prints/"/>
+    <cache-path name="updates" path="updates/"/>
+</paths>
